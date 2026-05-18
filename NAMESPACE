@@ -1,8 +1,9 @@
-importFrom(httr, GET, status_code, content)
+importFrom(httr2, request, req_auth_basic, req_perform, resp_body_string, resp_body_raw)
 importFrom(zoo, read.csv.zoo)
 importFrom(hydroTSM, daily2monthly, daily2annual)
 importFrom(terra, readRDS)
 importFrom(stats, "end", "start", "window")
 exportPattern("^[^\\.]")
 
-S3method(getData, default) 
+S3method(getData, default)
+S3method(getCatchments, default)

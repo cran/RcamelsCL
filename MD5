@@ -1,6 +1,9 @@
-afa27e2ff43c4f091635a7aee64ecf6e *DESCRIPTION
-c7a0f3e18419ad2589e31a59b8ccfd55 *NAMESPACE
-fc402e6d6ce683ac7ceb03163f10377a *NEWS.md
-b08d2e3905a504aafd9e4dea6335032b *R/getData.R
+3b130dddc7d0e5e18308975b002da57b *DESCRIPTION
+9d709a19f905c114d766c77efc3d5fbd *NAMESPACE
+d909c0164184435f4ddf70185efb2b09 *NEWS.md
+7effbb0ed1853aea7dc2ccf8d98a8e0d *R/getCatchments.R
+fb6efcc5ab0d1fbc447aa71f409a23c6 *R/getData.R
 d6a9943d5e6f95348e7f91353e778a7a *R/sysdata.rda
-f94ef166cf9183cb6482d9df9f2b4150 *man/getData.Rd
+6c569e3a6dd84801e5dc6aba9bce4fe3 *man/figures/logo.png
+de291e29156f94818a1501d15b0fafaa *man/getCatchments.Rd
+da1505dc11773947231a609a7422f9cb *man/getData.Rd

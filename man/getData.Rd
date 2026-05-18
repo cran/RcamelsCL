@@ -9,39 +9,36 @@
 \alias{getData}
 \alias{getData.default}
 
-\title{
-getData
-}
-\description{
-Download data for a specific catchment from the CAMELS-CL dataset.
-}
+\title{getData}
+\description{Download data for a specific catchment from the CAMELS-CL dataset.}
 \usage{
 %getData(x, ...)
 getData(x, tscale, from, to, na.rm, na.rm.max, include.shp, include.attr,
-        include.extra.P, verbose)
+        include.extra.P, verbose, req.verbosity)
 
 \method{getData}{default}(x, tscale=c("daily", "monthly", "annual"),
            from="auto", to="auto", na.rm=TRUE, na.rm.max=0, include.shp=FALSE,
-           include.attr=FALSE, include.extra.P=FALSE, verbose=TRUE)
+           include.attr=FALSE, include.extra.P=FALSE, verbose=TRUE,
+           req.verbosity=0)
 }
 %- maybe also 'usage' for other objects documented here.
 \arguments{
   \item{x}{
 Numeric, indicating the ID of the catchment for which all the data will be 
-downloaded
+downloaded.
 }
   \item{tscale}{
 Character, indicating the temporal scale to be used for the output time series.
 Valid values of \code{tscale} are:
-
-1) \kbd{"daily"}: All the output time series have a daily temporal frequency, 
+\itemize{
+  \item \kbd{"daily"}: All the output time series have a daily temporal frequency, 
 directly read from the CAMELS-CL dataset.
-
-2) \kbd{"monthly"}: All the output time series have a monthly temporal frequency,
+  \item \kbd{"monthly"}: All the output time series have a monthly temporal frequency,
 aggregated from the original daily time series in the CAMELS-CL dataset.
-
-3) \kbd{"annual"}: All the output time series have an annual temporal frequency,
+  \item \kbd{"annual"}: All the output time series have an annual temporal frequency,
 aggregated from the original daily time series in the CAMELS-CL dataset.
+}
+
 }
   \item{from}{
 Date, indicating the starting date of the time series to be 
@@ -55,10 +52,12 @@ last date with at least one non-missing value among all variables.
 }
   \item{na.rm}{
 Logical. Should missing values be removed? \cr
--) \kbd{TRUE} : the monthly/annual values are computed only for months/years 
+\itemize{
+  \item \kbd{TRUE} : the monthly/annual values are computed only for months/years 
 with a percentage of missing values less than \code{na.rm.max} \cr
--) \kbd{FALSE}: if there is AT LEAST one NA within a month/year, the corresponding 
+  \item \kbd{FALSE}: if there is AT LEAST one NA within a month/year, the corresponding 
 monthly/annual values in the output object will be \code{NA}.
+}
 }
   \item{na.rm.max}{
 Numeric in [0, 1]. It is used to define the maximum percentage of missing values 
@@ -81,25 +80,35 @@ additional precipitation datasets available in the CAMELS-CL database
 (i.e., MSWEP, CHIRPSv2, and TMPA). Its default value is \kbd{FALSE}.
 }
   \item{verbose}{
-Logical; if \kbd{TRUE}, progress messages are printed.
+Logical, if \kbd{TRUE}, progress messages are printed.
+}
+  \item{req.verbosity}{
+Integer controlling how much HTTP request information is displayed.
+Possible values are:
+\itemize{
+\item \code{0}: no output
+\item \code{1}: headers
+\item \code{2}: headers and bodies
+\item \code{3}: headers, bodies, and curl status information
+}
 }
 %  \item{\dots}{
 %additional arguments, not used yet.
 %}
 }
 \details{
-Currently it works with CAMELS-CL version '2022 enero'.
+Currently, this function works with CAMELS-CL version "2022 enero".
 }
 \value{
 The daily time series output contains a single zoo object with the following columns:
 
-1) \kbd{P_mm}: precipitation obtained fromt the CR2MET dataset, [mm/day].
+1) \kbd{P_mm}: precipitation obtained from the CR2MET dataset, [mm/day].
 
-2) \kbd{Tmin_degC}: minimum air temperature obtained from CR2METv2 dataset, [mm/day].
+2) \kbd{Tmin_degC}: minimum air temperature obtained from CR2METv2 dataset, [degC].
 
-3) \kbd{Tavg_degC}: average air temperature obtained from CR2METv2 dataset, [mm/day].
+3) \kbd{Tavg_degC}: average air temperature obtained from CR2METv2 dataset, [degC].
 
-4) \kbd{Tmax_degC}: maximum air temperature obtained from CR2METv2 dataset, [mm/day].
+4) \kbd{Tmax_degC}: maximum air temperature obtained from CR2METv2 dataset, [degC].
 
 5) \kbd{PET_mm}: potential evapotranspiration computed with the Hargreaves-Samani 
 equation, [mm/day].

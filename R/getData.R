@@ -1,7 +1,7 @@
 # File getData.R                                                               #
 # Part of the RcamelsCL R package, https://gitlab.com/hgarcesf/RcamelsCL       #
 #                                  https://CRAN.R-project.org/package=RcamelsCL#
-# Copyright 2024-2025 Hector Garces-Figueroa and Mauricio Zambrano-Bigiarini   #
+# Copyright 2024-2026 Hector Garces-Figueroa and Mauricio Zambrano-Bigiarini   #
 # Distributed under GPL 2 or later                                             #
 ################################################################################
 #                                 'getData'                                    #
@@ -15,7 +15,7 @@
 # Updates: 2024-May-06, 2024-May-08, 2024-May-14, 2024-May-27, 2024-Aug-04     #
 #          2024-Oct-04, 2024-Oct-10, 2024-Oct-11, 2024-Oct-13, 2025-Jan-30,    #
 #          2025-Feb-07, 2025-May-13, 2025-May-16, 2025-Jun-02, 2025-Jun-10     #
-#          2025-Aug-26, 2025-Sep-16                                            #
+#          2025-Aug-26, 2025-Sep-16, 2026-May-01                               #
 ################################################################################
 # 'x'               :  Numeric, indicating the ID of the catchment for which   #
 #                      all the data will be downloaded                         #
@@ -23,15 +23,15 @@
 # 'tscale'          :  Character, indicating the temporal scale to be used for #
 #                      the output time series. Valid values of tscale are:     #
 #                                                                              #
-#                      1) "daily": All the output time series have a daily     #
-#                         temporal frequency, directly read from the           #
-#                         CAMELS-CL dataset.                                   #
-#                      2) "monthly": All the output time series have a monthly #
-#                         temporal frequency, aggregated from the original     #
-#                         daily time series in the CAMELS-CL dataset.          #
-#                      3) "annual": All the output time series have an annual  #
-#                         temporal frequency, aggregated from the original     #
-#                         daily time series in the CAMELS-CL dataset.          #
+#                      - "daily": All the output time series have a daily      #
+#                        temporal frequency, directly read from the            #
+#                        CAMELS-CL dataset.                                    #
+#                      - "monthly": All the output time series have a monthly  #
+#                        temporal frequency, aggregated from the original      #
+#                        daily time series in the CAMELS-CL dataset.           #
+#                      - "annual": All the output time series have an annual   #
+#                        temporal frequency, aggregated from the original      #
+#                        daily time series in the CAMELS-CL dataset.           #
 #                                                                              #
 # 'from'            :  Date, indicating the starting date of the time series   #
 #                      to be returned. Its default value is "auto", which      #
@@ -73,16 +73,26 @@
 #                      CAMELS-CL database (i.e., MSWEP, CHIRPSv2, and TMPA).   #
 #                      Its default value is FALSE.                             #
 #                                                                              #
-# 'verbose'         :  Logical; if TRUE, progress messages are printed.
+# 'verbose'         :  Logical, if TRUE, progress messages are printed.        #
+#                                                                              #
+# 'req.verbosity'   :  Integer controlling how much HTTP request information   #
+#                      is displayed. Possible values are:                      #
+#                      - 0: no output (default)                                #
+#                      - 1: headers                                            #
+#                      - 2: headers and bodies                                 #
+#                      - 3: headers, bodies, and curl status messages          #
+################################################################################
 
-#getData <- function(x, ...) UseMethod("getData")
-getData <- function(x, tscale, from, to, na.rm, na.rm.max, include.shp, include.attr, include.extra.P, verbose) UseMethod("getData")
+getData <- function(x, tscale, from, to, na.rm, na.rm.max, include.shp,
+                    include.attr, include.extra.P, verbose,
+                    req.verbosity) UseMethod("getData")
 
 
 getData.default <- function(x, tscale = c("daily", "monthly", "annual"),
-                            from="auto", to="auto", na.rm=TRUE, na.rm.max=0,
-                            include.shp=FALSE, include.attr=FALSE,
-                            include.extra.P=FALSE, verbose=TRUE) {
+                            from = "auto", to = "auto", na.rm = TRUE,
+                            na.rm.max = 0, include.shp = FALSE,
+                            include.attr = FALSE, include.extra.P = FALSE,
+                            verbose = TRUE, req.verbosity = 0) {
 
 
   # checking that 'x' is provided
@@ -92,12 +102,12 @@ getData.default <- function(x, tscale = c("daily", "monthly", "annual"),
   # checking 'from'
   if (!identical(from, "auto") && !inherits(from, "Date")) {
     stop("'from' must be a Date object!")
-  } # IF end
+  } # IF END
 
   # checking 'to'
   if (!identical(to, "auto") && !inherits(to, "Date")) {
     stop("'to' must be a Date object!")
-  } # IF end
+  } # IF END
 
   # checking 'tscale'
   tscale <- match.arg(tscale)
@@ -114,24 +124,26 @@ getData.default <- function(x, tscale = c("daily", "monthly", "annual"),
   if (verbose) message("[ Getting CAMELS-CL data for catchment ", x, " ... ]")
 
   URLcontent <- try(lapply(URLs,
-                           function(x) httr::GET(x, httr::authenticate(user = openUser, password = openPass))),
+                           .perform_request,
+                           user = openUser,
+                           pass = openPass,
+                           verbosity = req.verbosity),
                     silent = TRUE)
 
   # these errors are usually related to client connection...
   if (inherits(URLcontent, "try-error")) {
-    stop("The server could not be reached. Please check your internet connection !")
+    stop("Server could not be reached. Please check your internet connection !")
   }
 
-  if (httr::status_code(URLcontent[["ts"]]) == 404) {
+  if (URLcontent[["ts"]][["status_code"]] == 404) {
     stop("'x' is not available in the CAMELS-CL database")
   }
 
-  if (verbose) message(paste("[ CAMELS-CL data for catchment", x, "has been successfully downloaded ! ]"))
-  csvContent <- lapply(URLcontent[grep(pattern = "\\.csv$", x = URLs)],
-                       function(x) httr::content(x, as = "text", encoding = "UTF-8"))
+  if (verbose) message(paste("[ CAMELS-CL data for catchment",
+                             x, "has been successfully downloaded ! ]"))
+  csvContent <- httr2::resp_body_string(URLcontent[["ts"]])
   # reading text from content
-
-  ts        <- zoo::read.csv.zoo(text = csvContent$ts, format = "%Y-%m-%d")
+  ts <- zoo::read.csv.zoo(text = csvContent, format = "%Y-%m-%d")
 
   # excluding extra precipitation datasets
   if (!include.extra.P) {
@@ -139,7 +151,7 @@ getData.default <- function(x, tscale = c("daily", "monthly", "annual"),
     aux.pos       <- grep(pattern = paste0(extra.p.names, collapse = "|"),
                           x = colnames(ts))
     ts            <- ts[, -aux.pos]
-  } # IF end
+  } # IF END
 
   # selection of an appropiate period with available data for ts
   with.data <- ts[apply(ts, MARGIN = 1, function(x) any(!is.na(x)))]
@@ -148,17 +160,17 @@ getData.default <- function(x, tscale = c("daily", "monthly", "annual"),
 
   if (!identical(from, "auto") && !identical(to, "auto")) {
     if (from > to) stop("'from' must be less than 'to'")
-  } # IF end
+  } # IF END
 
   if (!identical(from, "auto")) {
     if (from > ts.end) stop("'from' must be less than", ts.end)
     ts.start <- from
-  } # IF end
+  } # IF END
 
   if (!identical(to, "auto")) {
     if (to < ts.start) stop("'to' must be greater than", ts.start)
     ts.end <- to
-  } # IF end
+  } # IF END
 
   ts        <- stats::window(ts, start = ts.start, end = ts.end)
   names(ts) <- paste0(names(ts), "_day")
@@ -187,7 +199,7 @@ getData.default <- function(x, tscale = c("daily", "monthly", "annual"),
       }, zoo.data = ts.list, agg.fun = agg.fun, SIMPLIFY = FALSE)
 
       ts <- do.call(zoo::merge.zoo, ts.list)
-    } # IF end
+    } # IF END
 
     # annual aggregation
     if (tscale == "annual") {
@@ -202,9 +214,9 @@ getData.default <- function(x, tscale = c("daily", "monthly", "annual"),
       }, zoo.data = ts.list, agg.fun = agg.fun, SIMPLIFY = FALSE)
 
       ts <- do.call(zoo::merge.zoo, ts.list)
-    } # IF end
+    } # IF END
 
-  } # IF end
+  } # IF END
 
   # creating the output of the function
   out <- ts
@@ -220,12 +232,12 @@ getData.default <- function(x, tscale = c("daily", "monthly", "annual"),
     # reading the .rds file containing the catchment shapefile
     if (include.shp) {
       vect.tmp    <- tempfile()
-      vectContent <- httr::content(URLcontent[[grep(pattern = "\\.rds$", x = URLs)]], as = "raw")
+      vectContent <- httr2::resp_body_raw(URLcontent[["shp"]])
       writeBin(vectContent, con = vect.tmp)
       out[[2]]        <- terra::readRDS(vect.tmp)
       names(out)[[2]] <- "CatchmentBorders"
       unlink(vect.tmp)
-    } # IF end
+    } # IF END
 
     # attributes of the selected catchment
     if (include.attr) {
@@ -234,10 +246,18 @@ getData.default <- function(x, tscale = c("daily", "monthly", "annual"),
       rownames(localCatchAttr) <- NULL
       out[[length(out) + 1]]      <- localCatchAttr
       names(out)[[length(out)]] <- "CatchmentAttributes"
-    } # IF end
+    } # IF END
 
-  } # IF end
+  } # IF END
 
   return(out)
-
 } # 'getData' END
+
+.perform_request <- function(url, user, pass, verbosity) {
+  req <- httr2::request(url)
+  req <- httr2::req_auth_basic(req = req, username = user, password = pass)
+  # req <- httr2::req_options(req, fresh_connect = TRUE, forbid_reuse = TRUE,
+  #                           connecttimeout = 15, timeout = 20)
+  res <- httr2::req_perform(req, verbosity = verbosity)
+  return(res)
+} # '.perform_request' END
